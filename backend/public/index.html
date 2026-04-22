@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autoescuela - Profesor</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      margin: 0;
+      padding: 10px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    button.logout {
+      width: 100%;
+      padding: 10px;
+      background: black;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card {
+      background: white;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-red {
+      background: #ff4d4d;
+      color: white;
+    }
+
+    .btn-green {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-blue {
+      background: #007bff;
+      color: white;
+    }
+
+    p {
+      margin: 5px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>📱 Profesor Autoescuela</h2>
+
+<button class="logout" onclick="logout()">🚪 Cerrar sesión</button>
+
+<div id="alumnos"></div>
+
+<script>
+
+// 🔐 PROTEGER ACCESO
+if (!localStorage.getItem('login')) {
+  window.location.href = '/login.html';
+}
+
+// 🚪 LOGOUT
+function logout() {
+  localStorage.removeItem('login');
+  window.location.href = '/login.html';
+}
+
+// 📋 CARGAR ALUMNOS
+async function cargarAlumnos() {
+  const res = await fetch('/app/profesor/alumnos');
+  const data = await res.json();
+
+  let html = '';
+
+  data.forEach(a => {
+    html += `
+      <div class="card">
+        <h3>${a.nombre}</h3>
+
+        <p>📞 ${a.telefono}</p>
+
+        <p>📚 Clases restantes: 
+          <b style="color:${a.clases_restantes == 0 ? 'red' : 'green'}">
+            ${a.clases_restantes}
+          </b>
+        </p>
+
+        <p>🔑 PIN: ${a.pin}</p>
+
+        <button class="btn btn-green" onclick="descontarDirecto(${a.id})">
+          ⚡ Descuento rápido
+        </button>
+
+        <button class="btn btn-blue" onclick="descontarPIN()">
+          🔐 Descontar con PIN
+        </button>
+      </div>
+    `;
+  });
+
+  document.getElementById('alumnos').innerHTML = html;
+}
+
+// ⚡ DESCUENTO RÁPIDO
+async function descontarDirecto(id) {
+  if (!confirm("¿Descontar clase?")) return;
+
+  const res = await fetch(`/alumnos/${id}/restar-directo`, {
+    method: 'PUT'
+  });
+
+  const msg = await res.text();
+  alert(msg);
+
+  cargarAlumnos();
+}
+
+// 🔐 DESCUENTO CON PIN
+async function descontarPIN() {
+  const pin = prompt("Introduce PIN del alumno:");
+
+  if (!pin) return;
+
+  const res = await fetch('/clase', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ pin })
+  });
+
+  const msg = await res.text();
+  alert(msg);
+
+  cargarAlumnos();
+}
+
+// 🔄 INICIAL
+cargarAlumnos();
+
+</script>
+
+</body>
+</html>
